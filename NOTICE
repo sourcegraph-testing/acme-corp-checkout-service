@@ -1,0 +1,5 @@
+This repository contains code derived from GoogleCloudPlatform/microservices-demo
+(https://github.com/GoogleCloudPlatform/microservices-demo), commit 38e7348, licensed under the
+Apache License 2.0 (see LICENSE).
+
+Sourcegraph extracted the checkout service into a standalone repository, added CI and updated gRPC error handling.
