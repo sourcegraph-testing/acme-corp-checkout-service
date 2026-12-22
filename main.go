@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strings"
 	"time"
 
 	"cloud.google.com/go/profiler"
@@ -271,9 +272,9 @@ func (cs *checkoutService) PlaceOrder(ctx context.Context, req *pb.PlaceOrderReq
 	}
 
 	if err := cs.sendOrderConfirmation(ctx, req.Email, orderResult); err != nil {
-		log.Warnf("failed to send order confirmation to %q: %+v", req.Email, err)
+		log.Warnf("failed to send order confirmation: %s", redactEmail(fmt.Sprintf("%+v", err), req.Email))
 	} else {
-		log.Infof("order confirmation email sent to %q", req.Email)
+		log.Info("order confirmation email sent")
 	}
 	resp := &pb.PlaceOrderResponse{Order: orderResult}
 	return resp, nil
@@ -381,6 +382,14 @@ func (cs *checkoutService) sendOrderConfirmation(ctx context.Context, email stri
 		Email: email,
 		Order: order})
 	return err
+}
+
+// redactEmail removes the recipient email address from s so it is not written to logs.
+func redactEmail(s, email string) string {
+	if email == "" {
+		return s
+	}
+	return strings.ReplaceAll(s, email, "[redacted]")
 }
 
 func (cs *checkoutService) shipOrder(ctx context.Context, address *pb.Address, items []*pb.CartItem) (string, error) {
