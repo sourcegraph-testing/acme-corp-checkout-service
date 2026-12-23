@@ -377,10 +377,13 @@ func (cs *checkoutService) chargeCard(ctx context.Context, amount *pb.Money, pay
 }
 
 func (cs *checkoutService) sendOrderConfirmation(ctx context.Context, email string, order *pb.OrderResult) error {
-	_, err := pb.NewEmailServiceClient(cs.emailSvcConn).SendOrderConfirmation(ctx, &pb.SendOrderConfirmationRequest{
+	req := &pb.SendOrderConfirmationRequest{
 		Email: email,
-		Order: order})
-	return err
+		Order: order}
+	if _, err := pb.NewEmailServiceClient(cs.emailSvcConn).SendOrderConfirmation(ctx, req); err != nil {
+		return fmt.Errorf("send confirmation %v: %w", req, err)
+	}
+	return nil
 }
 
 func (cs *checkoutService) shipOrder(ctx context.Context, address *pb.Address, items []*pb.CartItem) (string, error) {
