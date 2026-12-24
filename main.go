@@ -52,14 +52,14 @@ var log *logrus.Logger
 func init() {
 	log = logrus.New()
 	log.Level = logrus.DebugLevel
-	log.Formatter = &logrus.JSONFormatter{
+	log.Formatter = &emailRedactingFormatter{Formatter: &logrus.JSONFormatter{
 		FieldMap: logrus.FieldMap{
 			logrus.FieldKeyTime:  "timestamp",
 			logrus.FieldKeyLevel: "severity",
 			logrus.FieldKeyMsg:   "message",
 		},
 		TimestampFormat: time.RFC3339Nano,
-	}
+	}}
 	log.Out = os.Stdout
 }
 
@@ -271,9 +271,9 @@ func (cs *checkoutService) PlaceOrder(ctx context.Context, req *pb.PlaceOrderReq
 	}
 
 	if err := cs.sendOrderConfirmation(ctx, req.Email, orderResult); err != nil {
-		log.Warnf("failed to send order confirmation to %q: %+v", req.Email, err)
+		log.Warnf("failed to send order confirmation for order %s: %+v", orderResult.GetOrderId(), err)
 	} else {
-		log.Infof("order confirmation email sent to %q", req.Email)
+		log.Infof("order confirmation email sent for order %s", orderResult.GetOrderId())
 	}
 	resp := &pb.PlaceOrderResponse{Order: orderResult}
 	return resp, nil
@@ -381,7 +381,7 @@ func (cs *checkoutService) sendOrderConfirmation(ctx context.Context, email stri
 		Email: email,
 		Order: order}
 	if _, err := pb.NewEmailServiceClient(cs.emailSvcConn).SendOrderConfirmation(ctx, req); err != nil {
-		return fmt.Errorf("send confirmation %v: %w", req, err)
+		return fmt.Errorf("send confirmation for order %s: %s", order.GetOrderId(), redactEmails(err.Error()))
 	}
 	return nil
 }
